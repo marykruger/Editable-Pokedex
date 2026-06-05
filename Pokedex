@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pokédex</title>
+  <style>
+    body { font-family: sans-serif; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+    .panel { background: white; padding: 12px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input, select, button { padding: 6px 10px; border: 2px solid #ccc; border-radius: 6px; outline: none; }
+    button { border-color: #ffcb05; background: #3b4cca; color: white; font-weight: bold; cursor: pointer; }
+    .pokedex { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    .card { background: white; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); padding: 15px; width: 220px; text-align: center; cursor: pointer; position: relative; }
+    .bg-grass { border-top: 6px solid #4E8234; background: linear-gradient(180deg, #fff 65%, #e2f0d9 100%); }
+    .bg-fire { border-top: 6px solid #9C531F; background: linear-gradient(180deg, #fff 65%, #fbe5d6 100%); }
+    .bg-water { border-top: 6px solid #4A90DA; background: linear-gradient(180deg, #fff 65%, #e1f5fe 100%); }
+    .card.gigantamax { border: 3px dashed #ff0000; }
+    .sprite-container { height: 150px; display: flex; align-items: center; justify-content: center; }
+    .sprite-container img { width: 180px; height: 140px; image-rendering: pixelated; }
+    .tag { display: inline-block; background: rgba(0,0,0,0.06); border-radius: 20px; padding: 4px 10px; font-size: 12px; margin: 2px; }
+    .label { font-weight: bold; font-size: 11px; color: #666; margin-top: 10px; text-transform: uppercase; }
+    .btn-del { position: absolute; top: 10px; right: 10px; background: #ff3333; border: none; color: white; padding: 4px 8px; font-size: 11px; border-radius: 4px; z-index: 10; }
+  </style>
+</head>
+<body>
+  <h2>Pokédex Team Manager</h2>
+  <div class="panel">
+    <input type="number" id="addNum" placeholder="No." style="width:40px">
+    <input type="text" id="addName" placeholder="Name" style="width:70px">
+    <input type="text" id="addAbility" placeholder="Ability" style="width:70px">
+    <select id="addType"><option value="bg-grass">Grass</option><option value="bg-fire">Fire</option><option value="bg-water">Water</option></select>
+    <input type="text" id="addImg" placeholder="Image (Optional)" style="width:90px">
+    <select id="addIsGmax" onchange="toggleLoc()"><option value="no">Normal</option><option value="yes">G-Max 🔴</option></select>
+    <input type="text" id="addLoc" placeholder="Raid Location" style="width:90px; display:none">
+    <button onclick="addNewPokemon()">➕ Add</button>
+  </div>
+  <div class="panel">
+    <input type="number" id="searchId" placeholder="Search Dex #">
+    <button onclick="searchPokemon()">Search</button>
+  </div>
+  <div id="pokedexContainer" class="pokedex"></div>
+  <script>
+    class Pokemon {
+      constructor(num, name, type, ability, baseTypeClass, imgUrl, webpageUrl) {
+        this.num = num; this.name = name; this.type = type; this.ability = ability; this.baseTypeClass = baseTypeClass; this.imgUrl = imgUrl;
+      }
+            playCry() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+          o1.connect(f); o2.connect(f); f.connect(g); g.connect(ctx.destination);
+          
+          let now = ctx.currentTime;
+
+          // Unique electronic synthesizer profiles tuned by Name
+          if (this.name === "Bulbasaur") {
+            o1.type = "sawtooth"; o2.type = "triangle";
+            o1.frequency.setValueAtTime(320, now);
+            o1.frequency.linearRampToValueAtTime(800, now + 0.1);
+            o1.frequency.exponentialRampToValueAtTime(180, now + 0.35);
+            o2.frequency.setValueAtTime(160, now);
+            o2.frequency.linearRampToValueAtTime(400, now + 0.35);
+          } else if (this.name === "Charmander") {
+            o1.type = "triangle"; o2.type = "sine";
+            o1.frequency.setValueAtTime(580, now);
+            o1.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+            o1.frequency.linearRampToValueAtTime(400, now + 0.3);
+            o2.frequency.setValueAtTime(800, now);
+            o2.frequency.exponentialRampToValueAtTime(200, now + 0.3);
+          } else if (this.name === "Squirtle") {
+            o1.type = "sine"; o2.type = "sine";
+            o1.frequency.setValueAtTime(260, now);
+            o1.frequency.linearRampToValueAtTime(900, now + 0.05);
+            o1.frequency.exponentialRampToValueAtTime(150, now + 0.25);
+            
+            // Fast frequency modulation loop to mimic bubbles
+            const mod = ctx.createOscillator(), modG = ctx.createGain();
+            mod.frequency.setValueAtTime(40, now); modG.gain.setValueAtTime(50, now);
+            mod.connect(modG); modG.connect(o1.frequency); mod.start(); mod.stop(now + 0.25);
+          } else {
+            // Default generic fallback if you add a custom name
+            let isGrass = this.baseTypeClass.includes("grass"), isFire = this.baseTypeClass.includes("fire");
+            o1.type = isGrass ? "triangle" : (isFire ? "sawtooth" : "sine");
+            o1.frequency.setValueAtTime(isGrass ? 220 : (isFire ? 150 : 440), now);
+            o1.frequency.exponentialRampToValueAtTime(isGrass ? 880 : (isFire ? 600 : 1200), now + 0.15);
+          }
+
+          g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          o1.start(); o2.start(); o1.stop(now + 0.35); o2.stop(now + 0.35);
+        } catch(e) {}
+      }
+
+      getCardHtml(index) {
+        return `<div class="card ${this.baseTypeClass}" onclick="pokemonTeam[${index}].playCry()">
+          <button class="btn-del" onclick="deletePokemon(event, ${index})">❌</button>
+          <div class="num">#${String(this.num).padStart(3,'0')}</div>
+          <div class="sprite-container"><img src="${this.imgUrl}" alt="${this.name}"></div>
+          <h3>${this.name}</h3><div>${this.type.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+          <div class="label">Abilities</div><div>${this.ability.join(', ')}</div>
+        </div>`;
+      }
+    }
+    class GigantamaxPokemon extends Pokemon {
+      constructor(num, name, type, ability, baseTypeClass, imgUrl, webpageUrl, location) {
+        super(num, name, type, ability, baseTypeClass, imgUrl, webpageUrl); this.raidDenLocation = location;
+      }
+            playCry() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          let now = ctx.currentTime;
+          
+          if (this.name.includes("Charizard")) {
+            // Distorted heavy rumble customized specifically for Charizard
+            o.type = "sawtooth";
+            o.frequency.setValueAtTime(160, now);
+            o.frequency.linearRampToValueAtTime(480, now + 0.15);
+            o.frequency.exponentialRampToValueAtTime(40, now + 0.6);
+          } else {
+            // General low sub-bass sweep for custom G-Max cards
+            o.type = "sawtooth";
+            o.frequency.setValueAtTime(80, now);
+            o.frequency.linearRampToValueAtTime(300, now + 0.2);
+            o.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+          }
+
+          g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+          o.start(); o.stop(now + 0.6);
+        } catch(e) {}
+      }
+
+      getCardHtml(index) {
+        return `<div class="card gigantamax ${this.baseTypeClass}" onclick="pokemonTeam[${index}].playCry()">
+          <button class="btn-del" onclick="deletePokemon(event, ${index})">❌</button>
+          <div class="num">#${String(this.num).padStart(3,'0')} 🔴</div>
+          <div class="sprite-container"><img src="${this.imgUrl}" alt="${this.name}"></div>
+          <h3>${this.name}</h3><div>${this.type.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+          <div class="label">Abilities</div><div>${this.ability.join(', ')}</div>
+          <div class="label">Location</div><div style="color:#ff3333;font-weight:bold">${this.raidDenLocation}</div>
+        </div>`;
+      }
+    }
+    const pokemonTeam = [ new Pokemon( 1, "Bulbasaur", ["Grass 🌱", "Poison 💀"], ["Overgrow"], "bg-grass", "https://media.tenor.com/XtXuPwRrjoIAAAAm/joia.webp", "https://media.tenor.com/XtXuPwRrjoIAAAAm/joia.webp" ), new Pokemon( 4, "Charmander", ["Fire 🔥"], ["Ember"], "bg-fire", "https://media.tenor.com/JCKsRnPcZ-AAAAAm/char.webp", "https://media.tenor.com/JCKsRnPcZ-AAAAAm/char.webp" ), new Pokemon( 7, "Squirtle", ["Water 💧"], ["Torrent"], "bg-water", "https://media.tenor.com/7c-SsbAcK9oAAAAm/pok%C3%A9mon-schildkr%C3%B6te.webp", "https://media.tenor.com/7c-SsbAcK9oAAAAm/pok%C3%A9mon-schildkr%C3%B6te.webp" ), new GigantamaxPokemon( 6, "GMAX Charizard", ["Fire 🔥"], ["Blaze"], "bg-fire", "https://media.tenor.com/TMNnxP6Hv2EAAAAM/charizard-dynamax.gif", "https://media.tenor.com/TMNnxP6Hv2EAAAAM/charizard-dynamax.gif", "Lake of Outrage" ) ];
+    function displayTeam(arr) {
+      document.getElementById("pokedexContainer").innerHTML = arr.map(p => p.getCardHtml(pokemonTeam.indexOf(p))).join('');
+    }
+    function toggleLoc() {
+      document.getElementById("addLoc").style.display = document.getElementById("addIsGmax").value === "yes" ? "inline-block" : "none";
+    }
+    function addNewPokemon() {
+      let num = parseInt(document.getElementById("addNum").value), name = document.getElementById("addName").value.trim(), abil = document.getElementById("addAbility").value.trim(), cls = document.getElementById("addType").value, img = document.getElementById("addImg").value.trim(), isGmax = document.getElementById("addIsGmax").value, loc = document.getElementById("addLoc").value.trim();
+      if (isNaN(num) || !name || !abil) return alert("Fill required fields!");
+      if (isGmax === "yes" && !loc) return alert("Specify Raid Location!");
+      let lbl = cls === "bg-fire" ? "Fire 🔥" : (cls === "bg-water" ? "Water 💧" : "Grass 🌱");
+      let fbImg = "https://media.tenor.com/";
+      let p = isGmax === "yes" ? new GigantamaxPokemon(num, name, [lbl], [abil], cls, img || fbImg, "#", loc) : new Pokemon(num, name, [lbl], [abil], cls, img || fbImg, "#");
+      pokemonTeam.push(p); displayTeam(pokemonTeam);
+      document.getElementById("addNum").value = ""; document.getElementById("addName").value = ""; document.getElementById("addAbility").value = ""; document.getElementById("addImg").value = ""; document.getElementById("addLoc").value = ""; document.getElementById("addIsGmax").value = "no"; toggleLoc();
+    }
+    function deletePokemon(event, index) {
+      event.stopPropagation(); pokemonTeam.splice(index, 1); displayTeam(pokemonTeam);
+    }
+    function searchPokemon() {
+      let id = parseInt(document.getElementById("searchId").value);
+      displayTeam(isNaN(id) ? pokemonTeam : pokemonTeam.filter(p => p.num === id));
+    }
+    displayTeam(pokemonTeam);
+  </script>
+</body>
+</html>
